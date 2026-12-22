@@ -101,6 +101,7 @@ textarea.f{resize:vertical}
 <textarea class="f" id="bpick" rows="2" placeholder="Pickup location"></textarea>
 <textarea class="f" id="bdel" rows="2" placeholder="Delivery location"></textarea>
 <div class="two"><input class="f" id="bkg" type="number" inputmode="numeric" min="1" step="1" placeholder="Kg"><input class="f" id="brate" type="number" inputmode="numeric" min="0" placeholder="Rate (Rs. per kg)"></div>
+<input class="f" id="bpack" type="number" inputmode="numeric" min="0" placeholder="Packing charges (Rs.). Na lena ho to khali chhodo">
 <div class="tot">Total: <b id="btot">Rs. 0</b></div>
 <button type="button" class="btn" id="bpdf">Bill PDF download karo</button>
 <p class="msg" id="bm"></p>
@@ -354,18 +355,19 @@ async function makeBill(L,d,logoB64){
   var cols=[30+90,30+267,30+445];
   ctext("Weight (kg)",cols[0],382,12,B,YEL);
   ctext("Rate (Rs. per kg)",cols[1],382,12,B,YEL);
-  ctext("Total (Rs.)",cols[2],382,12,B,YEL);
+  ctext("Courier charge (Rs.)",cols[2],382,12,B,YEL);
   page.drawRectangle({x:30,y:300,width:535,height:70,color:WHITE,borderColor:LINE,borderWidth:1});
-  var kg=Number(d.kg)||0,rate=Number(d.rate)||0,total=Math.round(kg*rate);
+  var kg=Number(d.kg)||0,rate=Number(d.rate)||0,pack=Number(d.pack)||0,courier=Math.round(kg*rate),total=courier+pack;
   ctext(String(kg),cols[0],326,26,B,NAVY);
   ctext(String(rate),cols[1],326,26,B,NAVY);
-  ctext(String(total),cols[2],326,26,B,RED);
+  ctext(String(courier),cols[2],326,26,B,RED);
   if(d.dest)text("Destination: "+d.dest,30,270,11,F,MUTED);
   /* total box */
-  rr(305,196,260,84,16,YEL);
-  text("Total amount",325,256,12,B,NAVY);
-  rtext("Rs. "+total,545,214,34,B,NAVY);
-  text("Minimum 1 kg ka charge lagta hai.",30,206,10,F,MUTED);
+  if(pack>0){rr(305,266,260,28,8,LIGHT);text("Packing charges",317,276,11,B,NAVY);rtext("Rs. "+pack,553,276,12,B,NAVY)}
+  rr(305,174,260,84,16,YEL);
+  text("Total amount",325,234,12,B,NAVY);
+  rtext("Rs. "+total,545,192,34,B,NAVY);
+  text("Minimum 1 kg ka charge lagta hai.",30,186,10,F,MUTED);
   /* signature */
   page.drawLine({start:{x:385,y:130},end:{x:565,y:130},thickness:1,color:MUTED});
   ctext("Authorised sign",475,116,10,F,MUTED);
@@ -382,16 +384,17 @@ async function makeBill(L,d,logoB64){
 
 function isoToday(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2)}
 function billVals(){
-  var kg=Math.max(1,Math.ceil(num($("bkg").value)||1)),rate=num($("brate").value);
-  return {kg:kg,rate:rate,total:Math.round(kg*rate)};
+  var kg=Math.max(1,Math.ceil(num($("bkg").value)||1)),rate=num($("brate").value),pack=num($("bpack").value);
+  return {kg:kg,rate:rate,pack:pack,total:Math.round(kg*rate)+pack};
 }
 function billTot(){$("btot").textContent="Rs. "+billVals().total}
-["bkg","brate"].forEach(function(i){$(i).addEventListener("input",billTot)});
+["bkg","brate","bpack"].forEach(function(i){$(i).addEventListener("input",billTot)});
 $("bdate").value=isoToday();
 function fillBill(r){
   $("bno").value=r.id||"";$("bname").value=r.name||"";$("bpick").value=r.pickup||"";$("bdel").value=r.delivery||"";
   var kg=Math.max(1,Math.ceil(num(r.weight)||1));$("bkg").value=kg;
   $("brate").value=RATES[r.dest]||(num(r.weight)?Math.round(num(r.charge)/Math.max(1,num(r.weight))):0);
+  try{$("bpack").value=localStorage.getItem("nk_pack")||""}catch(e){}
   $("bdate").value=isoToday();billTot();$("bm").textContent="";
   $("billc").scrollIntoView({behavior:"smooth",block:"start"});
 }
@@ -400,9 +403,10 @@ $("bpdf").onclick=async function(){
   if(!$("bname").value.trim()){m.textContent="Customer ka naam likho.";return}
   if(!window.PDFLib){m.textContent="PDF tool abhi load nahi hua. Internet check karke dobara try karo.";return}
   var v=billVals(),no=$("bno").value.trim();
+  try{localStorage.setItem("nk_pack",String(v.pack||""))}catch(e){}
   try{
     m.textContent="Bill ban raha hai...";
-    var bytes=await makeBill(window.PDFLib,{no:no,date:fmtDate($("bdate").value),name:$("bname").value,pickup:$("bpick").value,delivery:$("bdel").value,kg:v.kg,rate:v.rate},document.querySelector(".logo").src.split(",")[1]);
+    var bytes=await makeBill(window.PDFLib,{no:no,date:fmtDate($("bdate").value),name:$("bname").value,pickup:$("bpick").value,delivery:$("bdel").value,kg:v.kg,rate:v.rate,pack:v.pack},document.querySelector(".logo").src.split(",")[1]);
     saveFile("Bill-"+(no||"NEW").replace(/[^A-Za-z0-9-]/g,"")+".pdf",bytes,"application/pdf");
     m.textContent="Bill PDF download ho gaya.";
   }catch(e){m.textContent="Bill nahi bana, dobara try karo."}
