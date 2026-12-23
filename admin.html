@@ -179,7 +179,7 @@ function rowKey(r){return r.id+"|"+(r.src||"")}
 function saveDels(){try{localStorage.setItem("nk_del",JSON.stringify(dels))}catch(e){}}
 function merge(a,b){
   var m={};
-  a.concat(b).forEach(function(r){var k=rowKey(r);if(!dels[k]&&(!m[k]||(r.updated||"")>(m[k].updated||"")))m[k]=r});
+  a.concat(b).forEach(function(r){var k=rowKey(r);if(!(dels[k]&&dels[k]>=(r.updated||""))&&(!m[k]||(r.updated||"")>(m[k].updated||"")))m[k]=r});
   var used={},out=Object.keys(m).map(function(k){return m[k]}).sort(function(x,y){var p=(x.created||"")+rowKey(x),q=(y.created||"")+rowKey(y);return p<q?-1:p>q?1:0});
   out.forEach(function(r){
     if(used[r.id]){
@@ -203,7 +203,7 @@ async function doSync(retry){
     if(!j.content)j=await (await fetch(j.git_url,{headers:H})).json();
     old=decodeURIComponent(escape(atob(j.content.replace(/\s/g,""))));remote=JSON.parse(old);
   }else if(g.status!==404)throw new Error(ghErr(g));
-  Object.assign(dels,remote.del);
+  Object.keys(remote.del||{}).forEach(function(k){if(!dels[k]||remote.del[k]>dels[k])dels[k]=remote.del[k]});
   rows=merge(rows,remote.rows);
   persist();saveDels();draw();
   var now=JSON.stringify({rows:rows,del:dels});
@@ -490,7 +490,7 @@ $("rs").onchange=function(){
     try{
       var arr=JSON.parse(rd.result),add=0;
       if(!Array.isArray(arr))throw 0;
-      arr.forEach(function(r){if(r&&r.id&&!rows.some(function(x){return x.id===r.id})){delete dels[rowKey(r)];rows.push(r);add++}});
+      arr.forEach(function(r){if(r&&r.id&&!rows.some(function(x){return x.id===r.id})){if(dels[rowKey(r)])r.updated=new Date().toISOString();rows.push(r);add++}});
       $("xm").textContent=add+" booking wapas aayi.";touch();
     }catch(e){$("xm").textContent="Ye backup file sahi nahi hai."}
   };
