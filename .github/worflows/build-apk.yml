@@ -1,0 +1,168 @@
+name: Build APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Create app code
+        run: |
+          mkdir -p app-src/app/src/main/java/com/neelkanth/admin app-src/app/src/main/res/drawable
+          pip install -q pillow
+          python3 - <<'PY'
+          import re, base64, io
+          from PIL import Image
+          b = re.search(r'data:image/png;base64,([A-Za-z0-9+/=]+)', open('admin.html').read()).group(1)
+          im = Image.open(io.BytesIO(base64.b64decode(b))).convert('RGBA')
+          bg = Image.new('RGBA', (512, 512), 'white')
+          im.thumbnail((460, 460))
+          bg.paste(im, ((512 - im.width) // 2, (512 - im.height) // 2), im)
+          bg.save('app-src/app/src/main/res/drawable/icon.png')
+          PY
+          cd app-src
+          cat > settings.gradle <<'X'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          include ':app'
+          X
+          cat > app/build.gradle <<'X'
+          plugins { id 'com.android.application' version '8.7.3' }
+          android {
+              namespace 'com.neelkanth.admin'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'com.neelkanth.admin'
+                  minSdk 29
+                  targetSdk 34
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          X
+          cat > app/src/main/AndroidManifest.xml <<'X'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET"/>
+              <application android:label="Neelkanth Admin" android:icon="@drawable/icon"
+                  android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+                  <activity android:name=".MainActivity" android:exported="true"
+                      android:windowSoftInputMode="adjustResize">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          X
+          cat > app/src/main/java/com/neelkanth/admin/MainActivity.java <<'X'
+          package com.neelkanth.admin;
+
+          import android.app.Activity;
+          import android.content.*;
+          import android.net.Uri;
+          import android.os.*;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import android.webkit.*;
+          import android.widget.Toast;
+          import java.io.OutputStream;
+
+          public class MainActivity extends Activity {
+              private static final String HOST = "neelkanthcourierservice.github.io";
+              private WebView web;
+              private ValueCallback<Uri[]> picker;
+
+              // Page ki download ko phone ke Downloads folder me bhejta hai
+              private static final String HOOK =
+                  "window.saveFile=function(n,b,t){var r=new FileReader();" +
+                  "r.onload=function(){NK.save(n,r.result.split(',')[1],t)};" +
+                  "r.readAsDataURL(new Blob([b],{type:t}))}";
+
+              public class Saver {
+                  @JavascriptInterface
+                  public void save(String name, String data, String type) {
+                      String msg = "Downloads me save ho gaya: " + name;
+                      try {
+                          ContentValues v = new ContentValues();
+                          v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                          v.put(MediaStore.Downloads.MIME_TYPE, type);
+                          Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                          try (OutputStream o = getContentResolver().openOutputStream(u)) {
+                              o.write(Base64.decode(data, Base64.DEFAULT));
+                          }
+                      } catch (Exception e) {
+                          msg = "File save nahi hui";
+                      }
+                      final String m = msg;
+                      runOnUiThread(() -> Toast.makeText(MainActivity.this, m, Toast.LENGTH_LONG).show());
+                  }
+              }
+
+              @Override
+              protected void onCreate(Bundle state) {
+                  super.onCreate(state);
+                  web = new WebView(this);
+                  web.getSettings().setJavaScriptEnabled(true);
+                  web.getSettings().setDomStorageEnabled(true);
+                  web.addJavascriptInterface(new Saver(), "NK");
+                  web.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                          if (picker != null) picker.onReceiveValue(null);
+                          picker = cb;
+                          Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                          i.addCategory(Intent.CATEGORY_OPENABLE);
+                          i.setType("*/*");
+                          startActivityForResult(i, 1);
+                          return true;
+                      }
+                  });
+                  web.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                          Uri u = r.getUrl();
+                          if (HOST.equals(u.getHost())) return false;
+                          open(u);
+                          return true;
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView v, String url) {
+                          v.evaluateJavascript(HOOK, null);
+                      }
+                  });
+                  // target="_blank" wale WhatsApp link isi window me aate hain
+                  web.getSettings().setSupportMultipleWindows(false);
+                  setContentView(web);
+                  web.loadUrl("https://" + HOST + "/Neelkanth/admin.html");
+              }
+
+              private void open(Uri u) {
+                  try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+              }
+
+              @Override
+              protected void onActivityResult(int code, int result, Intent data) {
+                  if (code != 1 || picker == null) return;
+                  picker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+                  picker = null;
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+              }
+          }
+          X
+      - run: gradle -p app-src assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Neelkanth-Admin-APK
+          path: app-src/app/build/outputs/apk/debug/app-debug.apk
