@@ -172,6 +172,59 @@ async function putTracking(retry){
     throw new Error(ghErr(r));
   }
 }
+/* ---- mobile/PC sync (private repo) ---- */
+var DATA_REPO="neelkanth-data",syncing=null;
+var dels={};try{dels=JSON.parse(localStorage.getItem("nk_del")||"{}")}catch(e){dels={}}
+function rowKey(r){return r.id+"|"+(r.src||"")}
+function saveDels(){try{localStorage.setItem("nk_del",JSON.stringify(dels))}catch(e){}}
+function merge(a,b){
+  var m={};
+  a.concat(b).forEach(function(r){var k=rowKey(r);if(!dels[k]&&(!m[k]||(r.updated||"")>(m[k].updated||"")))m[k]=r});
+  var used={},out=Object.keys(m).map(function(k){return m[k]}).sort(function(x,y){var p=(x.created||"")+rowKey(x),q=(y.created||"")+rowKey(y);return p<q?-1:p>q?1:0});
+  out.forEach(function(r){
+    if(used[r.id]){
+      var p=r.id.split("-"),n=parseInt(p[2],10)||0,id;
+      do{n++;id=p[0]+"-"+p[1]+"-"+pad(n,3)}while(used[id]||out.some(function(x){return x.id===id}));
+      dels[rowKey(r)]=new Date().toISOString();
+      r.from=r.from||r.id;r.id=id;r.updated=new Date().toISOString();
+      setPst("Ek booking ka number do jagah same tha. Naya number "+id+" diya, customer ko bhejo.");
+    }
+    used[r.id]=1;
+  });
+  return out;
+}
+async function doSync(retry){
+  var url="https://api.github.com/repos/"+GH_OWNER+"/"+DATA_REPO+"/contents/bookings.json";
+  var H={"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json"};
+  var g=await fetch(url+"?t="+Date.now(),{headers:H,cache:"no-store"});
+  var sha,old="",remote={rows:[],del:{}};
+  if(g.ok){
+    var j=await g.json();sha=j.sha;
+    if(!j.content)j=await (await fetch(j.git_url,{headers:H})).json();
+    old=decodeURIComponent(escape(atob(j.content.replace(/\s/g,""))));remote=JSON.parse(old);
+  }else if(g.status!==404)throw new Error(ghErr(g));
+  Object.assign(dels,remote.del);
+  rows=merge(rows,remote.rows);
+  persist();saveDels();draw();
+  var now=JSON.stringify({rows:rows,del:dels});
+  if(now===old)return;
+  var body={message:"Booking sync",content:btoa(unescape(encodeURIComponent(now)))};
+  if(sha)body.sha=sha;
+  var r=await fetch(url,{method:"PUT",headers:H,body:JSON.stringify(body)});
+  if(!r.ok){
+    if((r.status===409||r.status===422)&&!retry)return doSync(true);
+    throw new Error(r.status===404?"neelkanth-data repo nahi mili, ya token ko uski ijazat nahi hai.":ghErr(r));
+  }
+}
+function sync(){
+  if(!syncing)syncing=doSync().finally(function(){syncing=null});
+  return syncing;
+}
+function autoSync(){
+  if(!tok())return;
+  sync().then(function(){setPst("✓ Sync ho gaya ("+nowText()+").")}).catch(function(e){setPst("Sync nahi hua. "+(e&&e.message||""))});
+}
+
 var pubTimer=null,pubBusy=false,pubAgain=false;
 function schedulePublish(){
   if(!tok()){setPst("Customer ko live update ke liye upar token daalo.");return}
@@ -181,7 +234,7 @@ async function publish(){
   if(!tok()){setPst("Pehle token daalo.");return}
   if(pubBusy){pubAgain=true;return}
   pubBusy=true;setPst("Customer ko update bhej rahe hain...");
-  try{await putTracking();setPst("✓ Customer ko update bhej diya ("+nowText()+"). 1-2 minute me website pe dikhega.")}
+  try{if(syncing)await syncing.catch(function(){});await sync();await putTracking();setPst("✓ Customer ko update bhej diya ("+nowText()+"). 1-2 minute me website pe dikhega.")}
   catch(e){setPst("Update nahi gaya. "+(e&&e.message?e.message:"Internet check karke dobara try karo."))}
   pubBusy=false;
   if(pubAgain){pubAgain=false;schedulePublish()}
@@ -236,7 +289,7 @@ function draw(){
     var d=el("button","del",sure[r.id]?"Pakka delete?":"Delete");d.type="button";
     d.onclick=function(){
       if(!sure[r.id]){sure[r.id]=true;draw();return}
-      rows=rows.filter(function(x){return x.id!==r.id});delete sure[r.id];touch();
+      dels[rowKey(r)]=new Date().toISOString();saveDels();rows=rows.filter(function(x){return x.id!==r.id});delete sure[r.id];touch();
     };
     row.appendChild(d);b.appendChild(row);
     if(openId===r.id){
@@ -437,13 +490,16 @@ $("rs").onchange=function(){
     try{
       var arr=JSON.parse(rd.result),add=0;
       if(!Array.isArray(arr))throw 0;
-      arr.forEach(function(r){if(r&&r.id&&!rows.some(function(x){return x.id===r.id})){rows.push(r);add++}});
+      arr.forEach(function(r){if(r&&r.id&&!rows.some(function(x){return x.id===r.id})){delete dels[rowKey(r)];rows.push(r);add++}});
       $("xm").textContent=add+" booking wapas aayi.";touch();
     }catch(e){$("xm").textContent="Ye backup file sahi nahi hai."}
   };
   rd.readAsText(f);this.value="";
 };
 draw();
+autoSync();
+document.addEventListener("visibilitychange",function(){if(!document.hidden)autoSync()});
+setInterval(function(){if(!document.hidden&&openId===null)autoSync()},60000);
 </script>
 </body>
 </html>
