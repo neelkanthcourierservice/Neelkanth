@@ -221,7 +221,6 @@ section[id^="s"]:not([hidden]){animation:inn .35s ease}
 var rates={"Gujarat":80,"Mumbai":110,"All India":140};
 var sel="Gujarat";
 var OWNER="919081112122";
-var SHEET_URL="https://script.google.com/macros/s/AKfycbyDILPkQgJKfQ-yXTixqKV1v-FHbk5ONppTHHv1saqgX_UvUHrHgvheSsbl7uPWSRjYbg/exec";
 var $=function(i){return document.getElementById(i)};
 var box=$("dest"),kg=$("kg");
 Object.keys(rates).forEach(function(k){
@@ -293,26 +292,6 @@ $("ok3").onclick=async function(){
   $("shint").textContent=no?"Booking tab pakki hogi jab WhatsApp message bhej doge. Is number se aap parcel track kar sakoge, isliye ise sambhal ke rakho.":"Message bhejte hi hum aapko booking number WhatsApp pe bhej denge.";
   $("sum").textContent=sel+" · "+e+" kg · ₹"+t+"\nDelivery: "+$("da").value.trim();
   $("wa").href="https://wa.me/"+OWNER+"?text="+encodeURIComponent(msg);
-  if(SHEET_URL){
-    try{
-      fetch(SHEET_URL,{
-        method:"POST",
-        mode:"no-cors",
-        headers:{"Content-Type":"text/plain"},
-        body:JSON.stringify({
-          action:"add",
-          id:no||"",
-          name:$("nm").value.trim(),
-          mobile:$("ph").value.trim(),
-          pickup:$("pa").value.trim().replace(/\n/g," "),
-          delivery:$("da").value.trim().replace(/\n/g," "),
-          dest:sel,
-          weight:e+" kg",
-          charge:"₹"+t
-        })
-      }).catch(function(){});
-    }catch(ex){}
-  }
   show(4);
   if(no)burst();
 };

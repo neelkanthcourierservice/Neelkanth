@@ -78,14 +78,6 @@ textarea.f{resize:vertical}
 <p class="msg" id="pst"></p>
 </section>
 
-<section class="card" id="sheetc">
-<h2 class="ttl">Google Sheet se bookings</h2>
-<p class="help">Website se aayi bookings Google Sheet se seedha laane ke liye apna Code.gs password daalo.</p>
-<input class="f" id="spass" type="password" placeholder="Sheet password" autocomplete="off">
-<button type="button" class="btn n" id="sload">Sheet se bookings lao</button>
-<p class="msg" id="sm"></p>
-</section>
-
 <section class="card">
 <h2 class="ttl">Nayi booking jodo</h2>
 <p class="help">Customer ka WhatsApp “Booking Request” message yahan paste karo. Ek saath kitne bhi paste kar sakte ho. Customer ko jo number mila tha, wahi rehta hai. Number na ho to aaj ki date ke hisaab se naya milta hai, jaise NK-<span id="eg"></span>-001.</p>
@@ -130,7 +122,6 @@ textarea.f{resize:vertical}
 <script>
 var $=function(i){return document.getElementById(i)};
 var GH_OWNER="neelkanthcourierservice",GH_REPO="Neelkanth",GH_BRANCH="main";
-var SHEET_URL="https://script.google.com/macros/s/AKfycbyDILPkQgJKfQ-yXTixqKV1v-FHbk5ONppTHHv1saqgX_UvUHrHgvheSsbl7uPWSRjYbg/exec";
 var SITE="https://"+GH_OWNER+".github.io/"+GH_REPO+"/";
 var STAT=[["booked","Booking pakki"],["picked","Pickup ho gaya"],["transit","Raaste me"],["out","Delivery ke liye nikla"],["delivered","Delivery ho gayi"]];
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -451,30 +442,6 @@ $("rs").onchange=function(){
     }catch(e){$("xm").textContent="Ye backup file sahi nahi hai."}
   };
   rd.readAsText(f);this.value="";
-};
-/* ---- Google Sheet sync ---- */
-function spass(){try{return localStorage.getItem("nk_spass")||""}catch(e){return ""}}
-if(spass())$("spass").placeholder="Password save hai (badalna ho to naya likho)";
-$("sload").onclick=async function(){
-  var m=$("sm"),p=$("spass").value.trim()||spass();
-  if(!p){m.textContent="Pehle password daalo.";return}
-  try{localStorage.setItem("nk_spass",p)}catch(e){}
-  $("spass").value="";$("spass").placeholder="Password save hai (badalna ho to naya likho)";
-  m.textContent="Sheet se bookings la rahe hain...";
-  try{
-    var r=await fetch(SHEET_URL+"?action=list&password="+encodeURIComponent(p)+"&t="+Date.now(),{cache:"no-store"});
-    var j=await r.json();
-    if(!j||!j.ok){m.textContent="Password galat hai ya Sheet se error aaya.";return}
-    var list=j.rows||j.items||j.data||[],add=0;
-    list.forEach(function(x){
-      var id=(x.id||x.bookingNo||"").trim();
-      if(!id||rows.some(function(r){return r.id===id}))return;
-      rows.push({id:id,name:x.name||"",mobile:String(x.mobile||""),pickup:x.pickup||"",delivery:x.delivery||"",dest:x.dest||"",weight:x.weight||"",charge:x.charge||"",status:x.status||"booked",loc:x.loc||"",eta:x.eta||"",created:x.created||new Date().toISOString(),updated:new Date().toISOString(),uText:nowText()});
-      add++;
-    });
-    m.textContent=add?("✓ "+add+" nayi booking jud gayi."):"Koi nayi booking nahi mili.";
-    if(add)touch();
-  }catch(e){m.textContent="Internet ya Sheet URL check karke dobara try karo."}
 };
 draw();
 </script>
