@@ -89,6 +89,7 @@ textarea.f{resize:vertical}
 <section class="card">
 <h2 class="ttl">Bookings</h2>
 <input class="f" id="q" placeholder="Search by number, name or mobile">
+<p class="help" id="hidnote"></p>
 <div id="list"></div>
 </section>
 
@@ -240,10 +241,12 @@ function draw(){
   rows.forEach(function(r){if((r.id||"").indexOf("NK-"+today+"-")===0)tc++;if(r.status!=="delivered")pend++});
   $("s1").textContent=rows.length;$("s2").textContent=tc;$("s3").textContent=pend;
   var q=($("q").value||"").trim().toLowerCase();
-  var list=rows.filter(function(r){return !q||((r.id||"")+" "+(r.name||"")+" "+(r.mobile||"")).toLowerCase().indexOf(q)>=0})
+  var hid=rows.filter(function(r){return r.status==="delivered"}).length;
+  $("hidnote").textContent=(!q&&hid)?(hid+" delivered booking(s) are hidden. Type in the search box to find them."):"";
+  var list=rows.filter(function(r){return q?((r.id||"")+" "+(r.name||"")+" "+(r.mobile||"")).toLowerCase().indexOf(q)>=0:r.status!=="delivered"})
     .sort(function(a,b){return (b.created||"")<(a.created||"")?-1:1});
   var L=$("list");L.textContent="";
-  if(!list.length){L.appendChild(el("p","empty",rows.length?"No booking found.":"No bookings yet. Paste a customer message above."));return}
+  if(!list.length){L.appendChild(el("p","empty",q?"No booking found.":(rows.length?"No pending bookings. Delivered bookings are hidden, search to find them.":"No bookings yet. Paste a customer message above.")));return}
   list.forEach(function(r){
     var b=el("div","bk"),r1=el("div","r1");
     r1.appendChild(el("span","no",r.id));
