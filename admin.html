@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Neelkanth Admin</title>
@@ -63,56 +63,80 @@ textarea.f{resize:vertical}
 <h1>Admin Panel</h1>
 <div class="stats">
 <div class="st"><b id="s1">0</b><span>Total</span></div>
-<div class="st"><b id="s2">0</b><span>Aaj ki</span></div>
-<div class="st"><b id="s3">0</b><span>Delivery baaki</span></div>
+<div class="st"><b id="s2">0</b><span>Today</span></div>
+<div class="st"><b id="s3">0</b><span>Pending delivery</span></div>
 </div>
 </header>
 
 <main class="wrap">
 <section class="card" id="setc">
-<h2 class="ttl">Customer ko live update</h2>
-<p class="help">Status badalte hi customer ki website pe apne aap dikhne ke liye ek baar GitHub token daalna padta hai. Token kisi ko mat dena.</p>
+<h2 class="ttl">Live update for customers</h2>
+<p class="help">To show every status change on the customer website automatically, add a GitHub token once. Never share the token.</p>
 <input class="f" id="tok" type="password" placeholder="GitHub token (github_pat_...)" autocomplete="off">
-<button type="button" class="btn n" id="toksave">Token save karo aur check karo</button>
-<button type="button" class="btn g" id="pubnow">Abhi customer ko update bhejo</button>
+<button type="button" class="btn n" id="toksave">Save and check token</button>
+<button type="button" class="btn g" id="pubnow">Send update to customers now</button>
 <p class="msg" id="pst"></p>
 </section>
 
 <section class="card">
-<h2 class="ttl">Nayi booking jodo</h2>
-<p class="help">Customer ka WhatsApp “Booking Request” message yahan paste karo. Ek saath kitne bhi paste kar sakte ho. Customer ko jo number mila tha, wahi rehta hai. Number na ho to aaj ki date ke hisaab se naya milta hai, jaise NK-<span id="eg"></span>-001.</p>
+<h2 class="ttl">Add a new booking</h2>
+<p class="help">Paste the customer’s WhatsApp “Booking Request” message here. You can paste many at once. The number the customer got is kept. If there is no number, a new one is made from today’s date, like NK-<span id="eg"></span>-001.</p>
 <textarea class="f" id="paste" rows="6"></textarea>
-<button type="button" class="btn" id="addb">Booking jodo</button>
+<button type="button" class="btn" id="addb">Add booking</button>
 <p class="msg" id="msg"></p>
 </section>
 
 <section class="card">
 <h2 class="ttl">Bookings</h2>
-<input class="f" id="q" placeholder="Number, naam ya mobile se dhundo">
+<input class="f" id="q" placeholder="Search by number, name or mobile">
 <div id="list"></div>
 </section>
 
 <section class="card" id="billc">
-<h2 class="ttl">Bill banao (PDF)</h2>
-<p class="help">Booking ke card me “Bill banao” dabao to details apne aap bhar jati hain. Aap naya bill bhi bana sakte ho. Naam aur address English (Roman) akshar me likhna, warna PDF me “?” dikhega.</p>
-<input class="f" id="bno" placeholder="Bill / booking number (jaise NK-221226-001)">
+<h2 class="ttl">Create bill (PDF and Excel register)</h2>
+<p class="help">Press “Create bill” on a booking card and the details fill in automatically. The bill is saved in the Excel register and that booking’s buttons disappear. Write names and addresses in English letters, otherwise the PDF shows “?”.</p>
+<input class="f" id="bno" placeholder="Bill number (for example NK-221226-001)">
 <input class="f" id="bdate" type="date">
-<input class="f" id="bname" placeholder="Customer ka naam">
+<input class="f" id="bname" placeholder="Customer name">
 <textarea class="f" id="bpick" rows="2" placeholder="Pickup location"></textarea>
 <textarea class="f" id="bdel" rows="2" placeholder="Delivery location"></textarea>
+<select class="f" id="bdest"><option>Gujarat</option><option>Mumbai</option><option>All India</option></select>
 <div class="two"><input class="f" id="bkg" type="number" inputmode="numeric" min="1" step="1" placeholder="Kg"><input class="f" id="brate" type="number" inputmode="numeric" min="0" placeholder="Rate (Rs. per kg)"></div>
-<input class="f" id="bpack" type="number" inputmode="numeric" min="0" placeholder="Packing charges (Rs.). Na lena ho to khali chhodo">
-<div class="tot">Total: <b id="btot">Rs. 0</b></div>
-<button type="button" class="btn" id="bpdf">Bill PDF download karo</button>
+<input class="f" id="bpack" type="number" inputmode="numeric" min="0" placeholder="Packing charges (Rs.). Leave empty if none">
+<div class="two"><select class="f" id="bgon"><option value="yes">Apply GST</option><option value="no">No GST</option></select><input class="f" id="bgr" type="number" inputmode="decimal" min="0" placeholder="GST %"></div>
+<div class="two"><select class="f" id="btype"><option value="intra">Same state: CGST + SGST</option><option value="inter">Other state: IGST</option></select><select class="f" id="bincl"><option value="excl">Add GST on top of rate</option><option value="incl">Rate includes GST</option></select></div>
+<div class="tot"><span id="bsum"></span><br>Total: <b id="btot">Rs. 0</b></div>
+<button type="button" class="btn" id="bpdf">Create bill and download PDF</button>
 <p class="msg" id="bm"></p>
 </section>
 
 <section class="card">
-<h2 class="ttl">Excel aur backup</h2>
-<p class="help">Bookings is phone ke browser me save hoti hain. Browser ka data saaf karne se pehle backup zaroor download kar lo.</p>
-<button type="button" class="btn g" id="xl">Excel (.xlsx) download karo</button>
-<button type="button" class="btn n" id="bk">Backup download karo</button>
-<label class="btn n" style="display:block;text-align:center">Backup se wapas lao<input type="file" id="rs" accept=".json,application/json" hidden></label>
+<h2 class="ttl">Bills and Excel (for your CA)</h2>
+<p class="help" id="bsm"></p>
+<select class="f" id="bmonth"></select>
+<button type="button" class="btn g" id="bx">Download bills Excel</button>
+<p class="msg" id="bxm"></p>
+<div id="blist"></div>
+</section>
+
+<section class="card">
+<h2 class="ttl">Your business details</h2>
+<p class="help">These are printed on the bill. Ask your CA about the GST rate, the SAC code and when to use CGST/SGST or IGST. 18% and SAC 996812 (courier services) are pre-filled and can be changed.</p>
+<input class="f" id="zname" placeholder="Business name">
+<input class="f" id="zgstin" placeholder="Your GSTIN">
+<textarea class="f" id="zaddr" rows="2" placeholder="Address"></textarea>
+<div class="two"><input class="f" id="zstate" placeholder="State (for example Gujarat)"><input class="f" id="zsac" placeholder="SAC code"></div>
+<input class="f" id="zrate" type="number" inputmode="decimal" min="0" placeholder="Default GST % (for example 18)">
+<button type="button" class="btn n" id="zsave">Save details</button>
+<p class="msg" id="zm"></p>
+</section>
+
+<section class="card">
+<h2 class="ttl">Excel and backup</h2>
+<p class="help">Bookings, bills and your business details are saved in this browser. Download a backup before clearing the browser data.</p>
+<button type="button" class="btn g" id="xl">Download bookings Excel (.xlsx)</button>
+<button type="button" class="btn n" id="bk">Download backup</button>
+<label class="btn n" style="display:block;text-align:center">Restore from backup<input type="file" id="rs" accept=".json,application/json" hidden></label>
 <p class="msg" id="xm"></p>
 </section>
 </main>
@@ -123,7 +147,7 @@ textarea.f{resize:vertical}
 var $=function(i){return document.getElementById(i)};
 var GH_OWNER="neelkanthcourierservice",GH_REPO="Neelkanth",GH_BRANCH="main";
 var SITE="https://"+GH_OWNER+".github.io/"+GH_REPO+"/";
-var STAT=[["booked","Booking pakki"],["picked","Pickup ho gaya"],["transit","Raaste me"],["out","Delivery ke liye nikla"],["delivered","Delivery ho gayi"]];
+var STAT=[["booked","Booking confirmed"],["picked","Picked up"],["transit","In transit"],["out","Out for delivery"],["delivered","Delivered"]];
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var RATES={"Gujarat":80,"Mumbai":110,"All India":140};
 var rows=[],openId=null,drafts={},sure={};
@@ -137,7 +161,7 @@ function num(s){return parseFloat((s||"").replace(/[^0-9.]/g,""))||0}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function setPst(t){$("pst").textContent=t}
 $("eg").textContent=dayCode();
-function persist(){try{localStorage.setItem("nk_rows",JSON.stringify(rows))}catch(e){setPst("Browser me data save nahi ho pa raha. Backup download kar lo.")}}
+function persist(){try{localStorage.setItem("nk_rows",JSON.stringify(rows))}catch(e){setPst("The browser could not save the data. Please download a backup.")}}
 function touch(){persist();draw();schedulePublish()}
 function saveFile(name,bytes,type){
   var b=new Blob([bytes],{type:type}),a=document.createElement("a");
@@ -147,16 +171,16 @@ function saveFile(name,bytes,type){
 
 /* ---- live publish to GitHub (tracking.json) ---- */
 function tok(){try{return localStorage.getItem("nk_tok")||""}catch(e){return ""}}
-if(tok())$("tok").placeholder="Token save hai (naya daalna ho to yahan paste karo)";
+if(tok())$("tok").placeholder="Token saved (paste here to replace it)";
 function pubJson(){
   var o={updated:new Date().toISOString(),items:{}};
   rows.forEach(function(r){o.items[r.id]={s:r.status||"booked",loc:r.loc||"",eta:r.eta||"",u:r.uText||"",d:r.dest||""}});
   return JSON.stringify(o);
 }
 function ghErr(r){
-  if(r.status===401)return "Token galat hai ya expire ho gaya. Naya token banao.";
-  if(r.status===403||r.status===404)return "Token ko is repository me file likhne ki ijazat nahi hai (Contents: Read and write).";
-  return "GitHub se error aaya ("+r.status+").";
+  if(r.status===401)return "The token is wrong or has expired. Please create a new token.";
+  if(r.status===403||r.status===404)return "The token does not have permission to write files in this repository (Contents: Read and write).";
+  return "GitHub returned an error ("+r.status+").";
 }
 async function putTracking(retry){
   var url="https://api.github.com/repos/"+GH_OWNER+"/"+GH_REPO+"/contents/tracking.json";
@@ -172,98 +196,46 @@ async function putTracking(retry){
     throw new Error(ghErr(r));
   }
 }
-/* ---- mobile/PC sync (private repo) ---- */
-var DATA_REPO="neelkanth-data",syncing=null;
-var dels={};try{dels=JSON.parse(localStorage.getItem("nk_del")||"{}")}catch(e){dels={}}
-function rowKey(r){return r.id+"|"+(r.src||"")}
-function saveDels(){try{localStorage.setItem("nk_del",JSON.stringify(dels))}catch(e){}}
-function merge(a,b){
-  var m={};
-  a.concat(b).forEach(function(r){var k=rowKey(r);if(!(dels[k]&&dels[k]>=(r.updated||""))&&(!m[k]||(r.updated||"")>(m[k].updated||"")))m[k]=r});
-  var used={},out=Object.keys(m).map(function(k){return m[k]}).sort(function(x,y){var p=(x.created||"")+rowKey(x),q=(y.created||"")+rowKey(y);return p<q?-1:p>q?1:0});
-  out.forEach(function(r){
-    if(used[r.id]){
-      var p=r.id.split("-"),n=parseInt(p[2],10)||0,id;
-      do{n++;id=p[0]+"-"+p[1]+"-"+pad(n,3)}while(used[id]||out.some(function(x){return x.id===id}));
-      dels[rowKey(r)]=new Date().toISOString();
-      r.from=r.from||r.id;r.id=id;r.updated=new Date().toISOString();
-      setPst("Ek booking ka number do jagah same tha. Naya number "+id+" diya, customer ko bhejo.");
-    }
-    used[r.id]=1;
-  });
-  return out;
-}
-async function doSync(retry){
-  var url="https://api.github.com/repos/"+GH_OWNER+"/"+DATA_REPO+"/contents/bookings.json";
-  var H={"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json"};
-  var g=await fetch(url+"?t="+Date.now(),{headers:H,cache:"no-store"});
-  var sha,old="",remote={rows:[],del:{}};
-  if(g.ok){
-    var j=await g.json();sha=j.sha;
-    if(!j.content)j=await (await fetch(j.git_url,{headers:H})).json();
-    old=decodeURIComponent(escape(atob(j.content.replace(/\s/g,""))));remote=JSON.parse(old);
-  }else if(g.status!==404)throw new Error(ghErr(g));
-  Object.keys(remote.del||{}).forEach(function(k){if(!dels[k]||remote.del[k]>dels[k])dels[k]=remote.del[k]});
-  rows=merge(rows,remote.rows);
-  persist();saveDels();draw();
-  var now=JSON.stringify({rows:rows,del:dels});
-  if(now===old)return;
-  var body={message:"Booking sync",content:btoa(unescape(encodeURIComponent(now)))};
-  if(sha)body.sha=sha;
-  var r=await fetch(url,{method:"PUT",headers:H,body:JSON.stringify(body)});
-  if(!r.ok){
-    if((r.status===409||r.status===422)&&!retry)return doSync(true);
-    throw new Error(r.status===404?"neelkanth-data repo nahi mili, ya token ko uski ijazat nahi hai.":ghErr(r));
-  }
-}
-function sync(){
-  if(!syncing)syncing=doSync().finally(function(){syncing=null});
-  return syncing;
-}
-function autoSync(){
-  if(!tok())return;
-  sync().then(function(){setPst("✓ Sync ho gaya ("+nowText()+").")}).catch(function(e){setPst("Sync nahi hua. "+(e&&e.message||""))});
-}
-
 var pubTimer=null,pubBusy=false,pubAgain=false;
 function schedulePublish(){
-  if(!tok()){setPst("Customer ko live update ke liye upar token daalo.");return}
-  clearTimeout(pubTimer);setPst("Customer ko bhejne ki taiyari...");pubTimer=setTimeout(publish,5000);
+  if(!tok()){setPst("Add the token above to send live updates to customers.");return}
+  clearTimeout(pubTimer);setPst("Getting ready to update customers...");pubTimer=setTimeout(publish,5000);
 }
 async function publish(){
-  if(!tok()){setPst("Pehle token daalo.");return}
+  if(!tok()){setPst("Add the token first.");return}
   if(pubBusy){pubAgain=true;return}
-  pubBusy=true;setPst("Customer ko update bhej rahe hain...");
-  try{if(syncing)await syncing.catch(function(){});await sync();await putTracking();setPst("✓ Customer ko update bhej diya ("+nowText()+"). 1-2 minute me website pe dikhega.")}
-  catch(e){setPst("Update nahi gaya. "+(e&&e.message?e.message:"Internet check karke dobara try karo."))}
+  pubBusy=true;setPst("Updating customers...");
+  try{await putTracking();setPst("✓ Customers updated ("+nowText()+"). It will show on the website in 1-2 minutes.")}
+  catch(e){setPst("Update failed. "+(e&&e.message?e.message:"Please check your internet and try again."))}
   pubBusy=false;
   if(pubAgain){pubAgain=false;schedulePublish()}
 }
 $("toksave").onclick=async function(){
   var t=$("tok").value.trim();
-  if(!t){setPst(tok()?"Token pehle se save hai.":"Token paste karo.");return}
-  setPst("Token check kar rahe hain...");
+  if(!t){setPst(tok()?"A token is already saved.":"Paste the token.");return}
+  setPst("Checking token...");
   try{
     var r=await fetch("https://api.github.com/repos/"+GH_OWNER+"/"+GH_REPO,{headers:{"Authorization":"Bearer "+t,"Accept":"application/vnd.github+json"}});
     if(!r.ok){setPst(ghErr(r));return}
     var j=await r.json();
-    if(j.permissions&&j.permissions.push===false){setPst("Token ko file likhne ki ijazat nahi hai (Contents: Read and write).");return}
+    if(j.permissions&&j.permissions.push===false){setPst("The token does not have permission to write files (Contents: Read and write).");return}
     try{localStorage.setItem("nk_tok",t)}catch(e){}
-    $("tok").value="";$("tok").placeholder="Token save hai (naya daalna ho to yahan paste karo)";
-    setPst("Token sahi hai. Ab customer ko bhej rahe hain...");publish();
-  }catch(e){setPst("Internet check karke dobara try karo.")}
+    $("tok").value="";$("tok").placeholder="Token saved (paste here to replace it)";
+    setPst("Token is valid. Updating customers now...");publish();
+  }catch(e){setPst("Please check your internet and try again.")}
 };
 $("pubnow").onclick=function(){clearTimeout(pubTimer);publish()};
 
 /* ---- bookings ---- */
 function waLink(r){
   var m=(r.mobile||"").replace(/\D/g,"");if(m.length===10)m="91"+m;
-  var t="Namaste "+(r.name||"")+", Neelkanth Courier Service se update.\nBooking/Tracking number: "+r.id+"\nStatus: "+stLabel(r.status)
-   +(r.loc?"\nAbhi kahan: "+r.loc:"")+(r.eta&&r.status!=="delivered"?"\nDelivery kab tak: "+fmtDate(r.eta):"")
-   +"\nParcel track karo: "+SITE+"?track="+r.id+"#track";
+  var t="Hello "+(r.name||"")+", an update from Neelkanth Courier Service.\nBooking/Tracking number: "+r.id+"\nStatus: "+stLabel(r.status)
+   +(r.loc?"\nCurrently at: "+r.loc:"")+(r.eta&&r.status!=="delivered"?"\nExpected delivery: "+fmtDate(r.eta):"")
+   +"\nTrack your parcel: "+SITE+"?track="+r.id+"#track";
   return "https://wa.me/"+m+"?text="+encodeURIComponent(t);
 }
 function draw(){
+  drawBills();
   var today=dayCode(),tc=0,pend=0;
   rows.forEach(function(r){if((r.id||"").indexOf("NK-"+today+"-")===0)tc++;if(r.status!=="delivered")pend++});
   $("s1").textContent=rows.length;$("s2").textContent=tc;$("s3").textContent=pend;
@@ -271,7 +243,7 @@ function draw(){
   var list=rows.filter(function(r){return !q||((r.id||"")+" "+(r.name||"")+" "+(r.mobile||"")).toLowerCase().indexOf(q)>=0})
     .sort(function(a,b){return (b.created||"")<(a.created||"")?-1:1});
   var L=$("list");L.textContent="";
-  if(!list.length){L.appendChild(el("p","empty",rows.length?"Koi booking nahi mili.":"Abhi koi booking nahi hai. Upar customer ka message paste karo."));return}
+  if(!list.length){L.appendChild(el("p","empty",rows.length?"No booking found.":"No bookings yet. Paste a customer message above."));return}
   list.forEach(function(r){
     var b=el("div","bk"),r1=el("div","r1");
     r1.appendChild(el("span","no",r.id));
@@ -281,15 +253,24 @@ function draw(){
     b.appendChild(el("div","dt","Pickup: "+(r.pickup||"")));
     b.appendChild(el("div","dt","Delivery: "+(r.delivery||"")));
     b.appendChild(el("div","dt",(r.dest||"")+" · "+(r.weight||"")+" · "+(r.charge||"")));
-    if(r.loc||r.eta)b.appendChild(el("div","dt","Abhi: "+(r.loc||"-")+(r.eta?" · Delivery kab tak: "+fmtDate(r.eta):"")));
+    if(r.loc||r.eta)b.appendChild(el("div","dt","Now: "+(r.loc||"-")+(r.eta?" · Expected delivery: "+fmtDate(r.eta):"")));
+    if(r.billNo){
+      var bo=billOf(r.billNo),bb=el("div","dt","✓ Bill created: "+r.billNo+(bo?" · Rs. "+bo.total:""));
+      bb.style.fontWeight="700";bb.style.color="var(--green)";b.appendChild(bb);
+      var row2=el("div","row");
+      var pd=el("button","","Download bill PDF again");pd.type="button";pd.onclick=function(){redoPdf(r.billNo)};row2.appendChild(pd);
+      var rm=el("button","del",sure["b"+r.id]?"Really remove bill?":"Remove bill");rm.type="button";
+      rm.onclick=function(){if(!sure["b"+r.id]){sure["b"+r.id]=true;draw();return}delete sure["b"+r.id];removeBill(r.billNo)};
+      row2.appendChild(rm);b.appendChild(row2);L.appendChild(b);return;
+    }
     var row=el("div","row");
-    var w=el("a","wa","Customer ko WhatsApp");w.href=waLink(r);w.target="_blank";w.rel="noopener";row.appendChild(w);
-    var u=el("button","",openId===r.id?"Band karo":"Status badlo");u.type="button";u.onclick=function(){openId=openId===r.id?null:r.id;draw()};row.appendChild(u);
-    var bl=el("button","","Bill banao");bl.type="button";bl.onclick=function(){fillBill(r)};row.appendChild(bl);
-    var d=el("button","del",sure[r.id]?"Pakka delete?":"Delete");d.type="button";
+    var w=el("a","wa","WhatsApp customer");w.href=waLink(r);w.target="_blank";w.rel="noopener";row.appendChild(w);
+    var u=el("button","",openId===r.id?"Close":"Update status");u.type="button";u.onclick=function(){openId=openId===r.id?null:r.id;draw()};row.appendChild(u);
+    var bl=el("button","","Create bill");bl.type="button";bl.onclick=function(){fillBill(r)};row.appendChild(bl);
+    var d=el("button","del",sure[r.id]?"Really delete?":"Delete");d.type="button";
     d.onclick=function(){
       if(!sure[r.id]){sure[r.id]=true;draw();return}
-      dels[rowKey(r)]=new Date().toISOString();saveDels();rows=rows.filter(function(x){return x.id!==r.id});delete sure[r.id];touch();
+      rows=rows.filter(function(x){return x.id!==r.id});delete sure[r.id];touch();
     };
     row.appendChild(d);b.appendChild(row);
     if(openId===r.id){
@@ -297,10 +278,10 @@ function draw(){
       var up=el("div","up"),sts=el("div","sts");
       STAT.forEach(function(x){var s=el("button",dr.status===x[0]?"on":"",x[1]);s.type="button";s.onclick=function(){dr.status=x[0];draw()};sts.appendChild(s)});
       up.appendChild(sts);
-      var li=el("input","f");li.placeholder="Parcel abhi kahan hai? (jaise Surat hub)";li.value=dr.loc;li.oninput=function(){dr.loc=li.value};up.appendChild(li);
+      var li=el("input","f");li.placeholder="Where is the parcel now? (for example Surat hub)";li.value=dr.loc;li.oninput=function(){dr.loc=li.value};up.appendChild(li);
       var ei=el("input","f");ei.type="date";ei.value=dr.eta;ei.oninput=function(){dr.eta=ei.value};up.appendChild(ei);
-      up.appendChild(el("p","help","Upar date me delivery kab tak hogi wo chuno."));
-      var sv=el("button","btn g","Save karo");sv.type="button";
+      up.appendChild(el("p","help","Pick the expected delivery date above."));
+      var sv=el("button","btn g","Save");sv.type="button";
       sv.onclick=function(){
         r.status=dr.status;r.loc=dr.loc.trim();r.eta=dr.eta;r.updated=new Date().toISOString();r.uText=nowText();
         delete drafts[r.id];openId=null;touch();
@@ -312,7 +293,7 @@ function draw(){
 }
 $("q").oninput=draw;
 
-var KEYS=["Booking No","Naam","Mobile","Pickup Address","Delivery Address","Destination","Weight","Charge"];
+var KEYS=["Booking No","Naam","Name","Mobile","Pickup Address","Delivery Address","Destination","Weight","Charge"];
 function parse(text){
   var out=[],cur=null;
   var flush=function(){if(cur&&cur["Naam"]&&cur["Mobile"])out.push(cur);cur=null};
@@ -321,6 +302,7 @@ function parse(text){
     var best=-1,bk=null;
     KEYS.forEach(function(k){var i=l.indexOf(k+":");if(i>=0&&(best<0||i<best)){best=i;bk=k}});
     if(!bk)return;
+    if(bk==="Name")bk="Naam";
     if(bk==="Naam"&&cur&&cur["Naam"])flush();
     if(!cur)cur={};
     cur[bk]=l.slice(best+bk.length+1).trim();
@@ -329,7 +311,7 @@ function parse(text){
 }
 $("addb").onclick=function(){
   var m=$("msg"),reqs=parse($("paste").value);
-  if(!reqs.length){m.textContent="Koi booking request nahi mili. Customer ka poora message paste karo.";return}
+  if(!reqs.length){m.textContent="No booking request found. Paste the full customer message.";return}
   var day=dayCode(),added=0,skipped=0,changed=0,own=0;
   var seqOf=function(id){var p=(id||"").split("-");return p[1]===day?(parseInt(p[2],10)||0):0};
   var n=0;try{n=parseInt(localStorage.getItem("nk_seq_"+day)||"0",10)||0}catch(e){}
@@ -346,11 +328,11 @@ $("addb").onclick=function(){
   });
   try{localStorage.setItem("nk_seq_"+day,String(n))}catch(e){}
   $("paste").value="";
-  m.textContent=added+" booking jud gayi"+(own?(", "+own+" customer ke apne number ke saath"):"")+(skipped?(", "+skipped+" pehle se thi"):"")+"."+(changed?(" "+changed+" booking ka number pehle se kisi aur ka tha, isliye naya number diya. Us customer ko naya number bhejo."):"");
+  m.textContent=added+" booking(s) added"+(own?(", "+own+" with the customer’s own number"):"")+(skipped?(", "+skipped+" already existed"):"")+"."+(changed?(" "+changed+" booking(s) had a number already used by someone else, so a new number was given. Send the new number to that customer."):"");
   touch();
 };
 
-/* ---- Bill PDF ---- */
+
 async function makeBill(L,d,logoB64){
   var PDFDocument=L.PDFDocument,StandardFonts=L.StandardFonts,rgb=L.rgb;
   var doc=await PDFDocument.create();
@@ -360,8 +342,9 @@ async function makeBill(L,d,logoB64){
   var I=await doc.embedFont(StandardFonts.HelveticaBoldOblique);
   var logo=await doc.embedPng(logoB64);
   var c=function(r,g,b){return rgb(r/255,g/255,b/255)};
-  var NAVY=c(16,40,92),RED=c(220,30,43),YEL=c(255,196,0),LIGHT=c(240,244,255),MUTED=c(93,107,138),WHITE=c(255,255,255),LINE=c(213,220,236);
+  var NAVY=c(16,40,92),RED=c(220,30,43),YEL=c(255,196,0),LIGHT=c(240,244,255),MUTED=c(93,107,138),WHITE=c(255,255,255),LINE=c(213,220,236),SOFT=c(201,211,236);
   var safe=function(s){return String(s==null?"":s).replace(/[\r\n]+/g," ").replace(/[^\x20-\x7E\xA0-\xFF]/g,"?").trim()};
+  var fm=function(x){x=Math.round((Number(x)||0)*100)/100;return x%1===0?String(x):x.toFixed(2)};
   var rr=function(x,y,w,h,r,color,border){
     var p="M "+r+" 0 H "+(w-r)+" Q "+w+" 0 "+w+" "+r+" V "+(h-r)+" Q "+w+" "+h+" "+(w-r)+" "+h+" H "+r+" Q 0 "+h+" 0 "+(h-r)+" V "+r+" Q 0 0 "+r+" 0 Z";
     var o={x:x,y:y+h,color:color};if(border){o.borderColor=border;o.borderWidth=1}
@@ -377,129 +360,255 @@ async function makeBill(L,d,logoB64){
     if(lines.length>maxLines){lines=lines.slice(0,maxLines);lines[maxLines-1]=lines[maxLines-1].replace(/.{0,3}$/,"...")}
     return lines;
   };
+  var biz=d.biz||{};
   /* header */
   page.drawRectangle({x:0,y:672,width:595,height:170,color:NAVY});
   rr(30,692,290,112,18,WHITE);
   page.drawRectangle({x:48,y:692,width:254,height:4,color:YEL});
   var lw=250,lh=lw*logo.height/logo.width;
   page.drawImage(logo,{x:50,y:692+(112-lh)/2+2,width:lw,height:lh});
-  rtext("BILL",565,768,44,B,WHITE);
+  rtext(d.gon?"TAX INVOICE":"BILL",565,d.gon?776:768,d.gon?30:44,B,WHITE);
   if(d.no)rtext("Bill No: "+d.no,565,742,12,B,YEL);
-  rtext("Date: "+(d.date||""),565,724,12,F,c(201,211,236));
+  rtext("Date: "+(d.date||""),565,724,12,F,SOFT);
+  if(biz.gstin)rtext("GSTIN: "+biz.gstin,565,706,11,B,YEL);
   page.drawRectangle({x:0,y:664,width:595,height:8,color:YEL});
   page.drawRectangle({x:0,y:664,width:150,height:8,color:RED});
   /* customer */
-  rr(30,572,535,70,14,LIGHT);
-  text("Customer name",48,620,10,F,MUTED);
-  text(d.name||"-",48,592,20,B,NAVY);
+  rr(30,578,535,66,14,LIGHT);
+  text("Customer name",48,626,10,F,MUTED);
+  text(d.name||"-",48,600,19,B,NAVY);
   /* pickup / delivery */
   var drawLoc=function(x,label,val,accent){
-    rr(x,432,255,116,14,WHITE,LINE);
-    page.drawRectangle({x:x,y:462,width:5,height:60,color:accent});
-    text(label,x+18,526,10,F,MUTED);
-    var ls=wrap(val||"-",B,13,220,4);
-    ls.forEach(function(l,i){text(l,x+18,504-i*17,13,B,NAVY)});
+    rr(x,462,255,100,14,WHITE,LINE);
+    page.drawRectangle({x:x,y:486,width:5,height:52,color:accent});
+    text(label,x+18,544,10,F,MUTED);
+    wrap(val||"-",B,12,222,3).forEach(function(l,i){text(l,x+18,524-i*16,12,B,NAVY)});
   };
   drawLoc(30,"Pickup location",d.pickup,YEL);
   drawLoc(310,"Delivery location",d.delivery,RED);
-  page.drawSvgPath("M 0 0 L 16 9 L 0 18 Z",{x:288,y:498,color:RED});
+  page.drawSvgPath("M 0 0 L 16 9 L 0 18 Z",{x:288,y:504,color:RED});
   /* table */
-  page.drawRectangle({x:30,y:370,width:535,height:34,color:NAVY});
-  var cols=[30+90,30+267,30+445];
-  ctext("Weight (kg)",cols[0],382,12,B,YEL);
-  ctext("Rate (Rs. per kg)",cols[1],382,12,B,YEL);
-  ctext("Courier charge (Rs.)",cols[2],382,12,B,YEL);
-  page.drawRectangle({x:30,y:300,width:535,height:70,color:WHITE,borderColor:LINE,borderWidth:1});
-  var kg=Number(d.kg)||0,rate=Number(d.rate)||0,pack=Number(d.pack)||0,courier=Math.round(kg*rate),total=courier+pack;
-  ctext(String(kg),cols[0],326,26,B,NAVY);
-  ctext(String(rate),cols[1],326,26,B,NAVY);
-  ctext(String(courier),cols[2],326,26,B,RED);
-  if(d.dest)text("Destination: "+d.dest,30,270,11,F,MUTED);
-  /* total box */
-  if(pack>0){rr(305,266,260,28,8,LIGHT);text("Packing charges",317,276,11,B,NAVY);rtext("Rs. "+pack,553,276,12,B,NAVY)}
-  rr(305,174,260,84,16,YEL);
-  text("Total amount",325,234,12,B,NAVY);
-  rtext("Rs. "+total,545,192,34,B,NAVY);
-  text("Minimum 1 kg ka charge lagta hai.",30,186,10,F,MUTED);
+  page.drawRectangle({x:30,y:420,width:535,height:30,color:NAVY});
+  var cols=[120,297,475];
+  ctext("Weight (kg)",cols[0],431,11,B,YEL);
+  ctext("Rate (Rs. per kg)",cols[1],431,11,B,YEL);
+  ctext("Courier charge (Rs.)",cols[2],431,11,B,YEL);
+  page.drawRectangle({x:30,y:366,width:535,height:54,color:WHITE,borderColor:LINE,borderWidth:1});
+  ctext(fm(d.kg),cols[0],384,22,B,NAVY);
+  ctext(fm(d.rate),cols[1],384,22,B,NAVY);
+  ctext(fm(d.courier),cols[2],384,22,B,RED);
+  /* left info */
+  var ly=346;
+  if(d.dest){text("Destination: "+d.dest,30,ly,11,F,MUTED);ly-=16}
+  if(d.gon&&biz.sac){text("SAC: "+biz.sac+" (Courier services)",30,ly,11,F,MUTED);ly-=16}
+  if(d.gon&&d.incl){text("Rates include GST.",30,ly,10,F,MUTED);ly-=14}
+  text("Minimum charge applies for 1 kg.",30,ly,10,F,MUTED);
+  /* summary rows */
+  var items=[];
+  if(d.pack>0)items.push(["Packing charges",d.pack]);
+  if(d.gon){
+    items.push(["Taxable value",d.taxable]);
+    var h=fm(d.gr/2);
+    if(d.igst>0)items.push(["IGST @"+fm(d.gr)+"%",d.igst]);
+    else{items.push(["CGST @"+h+"%",d.cgst]);items.push(["SGST @"+h+"%",d.sgst])}
+  }
+  var y=346;
+  items.forEach(function(it){
+    rr(305,y-6,260,24,7,LIGHT);
+    text(it[0],317,y+2,11,B,NAVY);rtext("Rs. "+fm(it[1]),553,y+2,11,B,NAVY);
+    y-=27;
+  });
+  var by=Math.max(168,y-52);
+  rr(305,by,260,56,14,YEL);
+  text("Total amount",321,by+37,11,B,NAVY);
+  rtext("Rs. "+fm(d.total),549,by+12,26,B,NAVY);
   /* signature */
-  page.drawLine({start:{x:385,y:130},end:{x:565,y:130},thickness:1,color:MUTED});
-  ctext("Authorised sign",475,116,10,F,MUTED);
-  text("Thank you for choosing us!",30,120,13,I,NAVY);
+  page.drawLine({start:{x:385,y:128},end:{x:565,y:128},thickness:1,color:MUTED});
+  ctext("Authorised sign",475,114,10,F,MUTED);
+  text("Thank you for choosing us!",30,118,13,I,NAVY);
   /* footer */
-  page.drawRectangle({x:0,y:0,width:595,height:78,color:NAVY});
-  page.drawRectangle({x:0,y:78,width:595,height:5,color:RED});
-  ctext("NEELKANTH COURIER SERVICE",297.5,50,15,I,WHITE);
-  ctext("SASTA  |  SAFE  |  FAST",297.5,31,11,B,YEL);
-  ctext("Call / WhatsApp: 9081112122",297.5,13,11,F,c(201,211,236));
+  page.drawRectangle({x:0,y:0,width:595,height:92,color:NAVY});
+  page.drawRectangle({x:0,y:92,width:595,height:5,color:RED});
+  ctext((biz.name||"Neelkanth Courier Service").toUpperCase(),297.5,70,14,I,WHITE);
+  var l2=[];if(biz.gstin)l2.push("GSTIN: "+biz.gstin);if(biz.addr)l2.push(biz.addr);
+  if(l2.length)ctext(l2.join("  |  "),297.5,54,8.5,F,SOFT);
+  ctext("SASTA  |  SAFE  |  FAST",297.5,38,10,B,YEL);
+  ctext("Call / WhatsApp: 9081112122",297.5,22,10,F,SOFT);
   return await doc.save();
 }
 
-
+var biz={name:"Neelkanth Courier Service",gstin:"",addr:"",state:"Gujarat",sac:"996812",rate:18};
+try{var b0=JSON.parse(localStorage.getItem("nk_biz")||"null");if(b0)biz=Object.assign(biz,b0)}catch(e){}
+var bills=[];try{bills=JSON.parse(localStorage.getItem("nk_bills")||"[]")}catch(e){bills=[]}
+var billBookId=null,billMobile="";
+function saveBills(){try{localStorage.setItem("nk_bills",JSON.stringify(bills))}catch(e){$("bm").textContent="The browser could not save the bill."}}
+function billOf(no){for(var i=0;i<bills.length;i++)if(bills[i].no===no)return bills[i];return null}
+function r2(x){return Math.round(x*100)/100}
 function isoToday(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2)}
-function billVals(){
+function fillBiz(){$("zname").value=biz.name||"";$("zgstin").value=biz.gstin||"";$("zaddr").value=biz.addr||"";$("zstate").value=biz.state||"";$("zsac").value=biz.sac||"";$("zrate").value=biz.rate}
+fillBiz();
+$("zsave").onclick=function(){
+  biz={name:$("zname").value.trim()||"Neelkanth Courier Service",gstin:$("zgstin").value.trim().toUpperCase(),addr:$("zaddr").value.trim(),state:$("zstate").value.trim(),sac:$("zsac").value.trim(),rate:num($("zrate").value)};
+  try{localStorage.setItem("nk_biz",JSON.stringify(biz))}catch(e){}
+  $("zm").textContent="Details saved.";
+};
+function calc(){
   var kg=Math.max(1,Math.ceil(num($("bkg").value)||1)),rate=num($("brate").value),pack=num($("bpack").value);
-  return {kg:kg,rate:rate,pack:pack,total:Math.round(kg*rate)+pack};
+  var courier=r2(kg*rate),base=r2(courier+pack);
+  var gon=$("bgon").value==="yes",gr=gon?(num($("bgr").value)||0):0,incl=$("bincl").value==="incl";
+  var taxable=base,gst=0;
+  if(gon&&gr>0){
+    if(incl){taxable=r2(base/(1+gr/100));gst=r2(base-taxable)}
+    else{gst=r2(base*gr/100)}
+  }
+  var cg=0,sg=0,ig=0;
+  if(gst>0){if($("btype").value==="inter")ig=gst;else{cg=r2(gst/2);sg=r2(gst-cg)}}
+  return {kg:kg,rate:rate,pack:pack,courier:courier,gon:gon,gr:gr,incl:incl,taxable:taxable,gst:gst,cgst:cg,sgst:sg,igst:ig,total:r2(taxable+gst)};
 }
-function billTot(){$("btot").textContent="Rs. "+billVals().total}
-["bkg","brate","bpack"].forEach(function(i){$(i).addEventListener("input",billTot)});
-$("bdate").value=isoToday();
+function resetBill(){
+  ["bno","bname","bpick","bdel","bkg","brate","bpack"].forEach(function(i){$(i).value=""});
+  $("bdest").value="Gujarat";$("bgon").value=biz.gstin?"yes":"no";$("bgr").value=biz.rate;$("bincl").value="excl";$("btype").value="intra";
+  $("bdate").value=isoToday();billTot();
+}
+function billTot(){
+  var c=calc();
+  $("bsum").textContent=c.gon?("Taxable Rs. "+c.taxable+" + GST Rs. "+c.gst):"No GST applied";
+  $("btot").textContent="Rs. "+c.total;
+}
+["bkg","brate","bpack","bgr"].forEach(function(i){$(i).addEventListener("input",billTot)});
+["bgon","btype","bincl"].forEach(function(i){$(i).addEventListener("change",billTot)});
+$("bdest").addEventListener("change",function(){$("brate").value=RATES[$("bdest").value]||"";$("btype").value=($("bdest").value==="Gujarat"&&/gujarat/i.test(biz.state))?"intra":"inter";billTot()});
 function fillBill(r){
+  billBookId=r.id;billMobile=r.mobile||"";
   $("bno").value=r.id||"";$("bname").value=r.name||"";$("bpick").value=r.pickup||"";$("bdel").value=r.delivery||"";
-  var kg=Math.max(1,Math.ceil(num(r.weight)||1));$("bkg").value=kg;
-  $("brate").value=RATES[r.dest]||(num(r.weight)?Math.round(num(r.charge)/Math.max(1,num(r.weight))):0);
+  var dest=RATES[r.dest]?r.dest:"Gujarat";$("bdest").value=dest;
+  $("bkg").value=Math.max(1,Math.ceil(num(r.weight)||1));
+  $("brate").value=RATES[dest];
   try{$("bpack").value=localStorage.getItem("nk_pack")||""}catch(e){}
+  $("bgon").value=biz.gstin?"yes":"no";$("bgr").value=biz.rate;$("bincl").value="excl";
+  $("btype").value=(dest==="Gujarat"&&/gujarat/i.test(biz.state))?"intra":"inter";
   $("bdate").value=isoToday();billTot();$("bm").textContent="";
   $("billc").scrollIntoView({behavior:"smooth",block:"start"});
 }
+function recToPdf(b){return {no:b.no,date:fmtDate(b.date),name:b.name,pickup:b.pickup,delivery:b.delivery,dest:b.dest,kg:b.kg,rate:b.rate,pack:b.pack,courier:b.courier,gon:b.gon,gr:b.gr,incl:b.incl,taxable:b.taxable,cgst:b.cgst,sgst:b.sgst,igst:b.igst,gst:b.gst,total:b.total,biz:{name:b.bizName,gstin:b.bizGstin,addr:b.bizAddr,sac:b.sac}}}
+async function pdfOf(b){
+  if(!window.PDFLib)throw new Error("PDF tool did not load");
+  return makeBill(window.PDFLib,recToPdf(b),document.querySelector(".logo").src.split(",")[1]);
+}
+function pdfName(no){return "Bill-"+(no||"NEW").replace(/[^A-Za-z0-9-]/g,"")+".pdf"}
 $("bpdf").onclick=async function(){
-  var m=$("bm");
-  if(!$("bname").value.trim()){m.textContent="Customer ka naam likho.";return}
-  if(!window.PDFLib){m.textContent="PDF tool abhi load nahi hua. Internet check karke dobara try karo.";return}
-  var v=billVals(),no=$("bno").value.trim();
-  try{localStorage.setItem("nk_pack",String(v.pack||""))}catch(e){}
+  var m=$("bm"),no=$("bno").value.trim();
+  if(!$("bname").value.trim()){m.textContent="Enter the customer name.";return}
+  if(!no){m.textContent="Enter the bill number.";return}
+  if(billOf(no)){m.textContent="A bill with this number already exists. Remove it first or use a new number.";return}
+  if(!window.PDFLib){m.textContent="The PDF tool has not loaded yet. Please check your internet and try again.";return}
+  var c=calc(),dest=$("bdest").value;
+  var rec={no:no,date:$("bdate").value||isoToday(),bookingId:billBookId||"",name:$("bname").value.trim(),mobile:billMobile,pickup:$("bpick").value.trim(),delivery:$("bdel").value.trim(),dest:dest,
+    kg:c.kg,rate:c.rate,pack:c.pack,courier:c.courier,gon:c.gon,gr:c.gr,incl:c.incl,type:$("btype").value,taxable:c.taxable,cgst:c.cgst,sgst:c.sgst,igst:c.igst,gst:c.gst,total:c.total,
+    sac:biz.sac,bizName:biz.name,bizGstin:biz.gstin,bizAddr:biz.addr,created:new Date().toISOString()};
   try{
-    m.textContent="Bill ban raha hai...";
-    var bytes=await makeBill(window.PDFLib,{no:no,date:fmtDate($("bdate").value),name:$("bname").value,pickup:$("bpick").value,delivery:$("bdel").value,kg:v.kg,rate:v.rate,pack:v.pack},document.querySelector(".logo").src.split(",")[1]);
-    saveFile("Bill-"+(no||"NEW").replace(/[^A-Za-z0-9-]/g,"")+".pdf",bytes,"application/pdf");
-    m.textContent="Bill PDF download ho gaya.";
-  }catch(e){m.textContent="Bill nahi bana, dobara try karo."}
+    m.textContent="Creating bill...";
+    var bytes=await pdfOf(rec);
+    try{localStorage.setItem("nk_pack",String(c.pack||""))}catch(e){}
+    bills.push(rec);saveBills();
+    if(billBookId){rows.forEach(function(r){if(r.id===billBookId)r.billNo=no})}
+    billBookId=null;billMobile="";
+    touch();
+    saveFile(pdfName(no),bytes,"application/pdf");
+    resetBill();
+    m.textContent="Bill created, PDF downloaded and saved in the Excel register.";
+  }catch(e){m.textContent="The bill could not be created. Please try again."}
 };
+async function redoPdf(no){
+  var b=billOf(no);if(!b)return;
+  try{saveFile(pdfName(no),await pdfOf(b),"application/pdf");$("bxm").textContent="Bill PDF downloaded."}
+  catch(e){$("bxm").textContent="The bill PDF could not be created. Check your internet."}
+}
+function removeBill(no){
+  bills=bills.filter(function(b){return b.no!==no});saveBills();
+  rows.forEach(function(r){if(r.billNo===no)delete r.billNo});
+  touch();
+}
+function drawBills(){
+  var tot=0;bills.forEach(function(b){tot+=b.total});
+  $("bsm").textContent="So far "+bills.length+" bills created, total Rs. "+r2(tot)+".";
+  var sel=$("bmonth"),cur=sel.value,months={};
+  bills.forEach(function(b){months[(b.date||"").slice(0,7)]=1});
+  var keys=Object.keys(months).sort().reverse();
+  sel.textContent="";
+  var o=el("option","","All bills");o.value="";sel.appendChild(o);
+  keys.forEach(function(k){var p=k.split("-");var x=el("option","",MON[parseInt(p[1],10)-1]+" "+p[0]);x.value=k;sel.appendChild(x)});
+  sel.value=cur;
+  var L=$("blist");L.textContent="";
+  bills.slice().sort(function(a,b){return (b.created||"")<(a.created||"")?-1:1}).slice(0,20).forEach(function(b){
+    var d=el("div","bk"),r1=el("div","r1");
+    r1.appendChild(el("span","no",b.no));r1.appendChild(el("span","chip delivered","Rs. "+b.total));
+    d.appendChild(r1);d.appendChild(el("div","dt",b.name+" · "+fmtDate(b.date)+(b.gon?" · GST Rs. "+b.gst:"")));
+    var row=el("div","row"),pd=el("button","","Bill PDF");pd.type="button";pd.onclick=function(){redoPdf(b.no)};row.appendChild(pd);d.appendChild(row);
+    L.appendChild(d);
+  });
+}
+$("bx").onclick=function(){
+  var m=$("bxm"),mo=$("bmonth").value;
+  var list=bills.filter(function(b){return !mo||(b.date||"").slice(0,7)===mo}).sort(function(a,b){return (a.date+a.no)<(b.date+b.no)?-1:1});
+  if(!list.length){m.textContent="There are no bills for this month.";return}
+  if(!window.XLSX){m.textContent="The Excel tool has not loaded yet. Check your internet.";return}
+  var H=["Bill No","Date","Customer Name","Customer Mobile","Booking No","Pickup","Delivery","Destination","SAC","Weight (kg)","Rate (Rs/kg)","Courier Charge","Packing Charge","GST Applied","GST Rate %","Rate includes GST?","Taxable Value","CGST","SGST","IGST","Total GST","Invoice Total"];
+  var data=[H];
+  list.forEach(function(b){
+    var p=(b.date||"").split("-");
+    data.push([b.no,p.length===3?p[2]+"-"+p[1]+"-"+p[0]:b.date,b.name,b.mobile||"",b.bookingId||"",b.pickup,b.delivery,b.dest,b.sac||"",b.kg,b.rate,b.courier,b.pack,b.gon?"Yes":"No",b.gon?b.gr:0,b.incl?"Yes":"No",b.taxable,b.cgst,b.sgst,b.igst,b.gst,b.total]);
+  });
+  var ws=XLSX.utils.aoa_to_sheet(data),n=list.length+1;
+  var sumCols=[11,12,16,17,18,19,20,21],tr=["TOTAL"];
+  for(var i=1;i<H.length;i++)tr.push("");
+  XLSX.utils.sheet_add_aoa(ws,[tr],{origin:"A"+(n+1)});
+  sumCols.forEach(function(ci){
+    var col=XLSX.utils.encode_col(ci),v=0;list.forEach(function(b,k){v+=Number(data[k+1][ci])||0});
+    ws[col+(n+1)]={t:"n",f:"SUM("+col+"2:"+col+n+")",v:r2(v)};
+  });
+  ws["!cols"]=H.map(function(h,i){return {wch:(i===5||i===6)?34:Math.max(12,h.length+2)}});
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Bills");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Business","Neelkanth"],["Name",biz.name],["GSTIN",biz.gstin],["Address",biz.addr],["State",biz.state],["SAC",biz.sac]]),"Business");
+  saveFile("Bills-"+(mo||"All")+".xlsx",new Uint8Array(XLSX.write(wb,{bookType:"xlsx",type:"array"})),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  m.textContent=list.length+" bills downloaded as Excel.";
+};
+$("bdate").value=isoToday();billTot();
 
 /* ---- Excel + backup ---- */
 $("xl").onclick=function(){
   var m=$("xm");
-  if(!rows.length){m.textContent="Abhi koi booking nahi hai.";return}
-  if(!window.XLSX){m.textContent="Excel tool abhi load nahi hua. Internet check karo.";return}
-  var data=[["Booking No","Date","Naam","Mobile","Pickup Address","Delivery Address","Destination","Weight (kg)","Charge (Rs)","Status","Abhi kahan","Delivery kab tak"]];
+  if(!rows.length){m.textContent="There are no bookings yet.";return}
+  if(!window.XLSX){m.textContent="The Excel tool has not loaded yet. Check your internet.";return}
+  var data=[["Booking No","Date","Name","Mobile","Pickup Address","Delivery Address","Destination","Weight (kg)","Charge (Rs)","Status","Currently at","Expected delivery"]];
   rows.slice().sort(function(a,b){return (a.created||"")<(b.created||"")?-1:1}).forEach(function(r){
     var n=r.id||"",p=n.split("-")[1]||"";
     data.push([n,p.substr(0,2)+"-"+p.substr(2,2)+"-20"+p.substr(4,2),r.name||"",r.mobile||"",r.pickup||"",r.delivery||"",r.dest||"",num(r.weight),num(r.charge),stLabel(r.status||"booked"),r.loc||"",fmtDate(r.eta)]);
   });
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),"Bookings");
   saveFile("neelkanth-bookings.xlsx",new Uint8Array(XLSX.write(wb,{bookType:"xlsx",type:"array"})),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-  m.textContent="Excel file download ho gayi.";
+  m.textContent="Excel file downloaded.";
 };
 $("bk").onclick=function(){
-  saveFile("neelkanth-backup.json",new TextEncoder().encode(JSON.stringify(rows)),"application/json");
-  $("xm").textContent="Backup download ho gaya. Ise sambhal ke rakho.";
+  saveFile("neelkanth-backup.json",new TextEncoder().encode(JSON.stringify({rows:rows,bills:bills,biz:biz})),"application/json");
+  $("xm").textContent="Backup downloaded. Keep it safe.";
 };
 $("rs").onchange=function(){
   var f=this.files&&this.files[0];if(!f)return;
   var rd=new FileReader();
   rd.onload=function(){
     try{
-      var arr=JSON.parse(rd.result),add=0;
+      var obj=JSON.parse(rd.result),arr=Array.isArray(obj)?obj:obj.rows,add=0;
       if(!Array.isArray(arr))throw 0;
-      arr.forEach(function(r){if(r&&r.id&&!rows.some(function(x){return x.id===r.id})){if(dels[rowKey(r)])r.updated=new Date().toISOString();rows.push(r);add++}});
-      $("xm").textContent=add+" booking wapas aayi.";touch();
-    }catch(e){$("xm").textContent="Ye backup file sahi nahi hai."}
+      arr.forEach(function(r){if(r&&r.id&&!rows.some(function(x){return x.id===r.id})){rows.push(r);add++}});
+      if(obj&&Array.isArray(obj.bills)){obj.bills.forEach(function(b){if(b&&b.no&&!billOf(b.no))bills.push(b)});saveBills()}
+      if(obj&&obj.biz&&!biz.gstin){biz=Object.assign(biz,obj.biz);try{localStorage.setItem("nk_biz",JSON.stringify(biz))}catch(e){}fillBiz()}
+      $("xm").textContent=add+" booking(s) restored.";touch();
+    }catch(e){$("xm").textContent="This backup file is not valid."}
   };
   rd.readAsText(f);this.value="";
 };
 draw();
-autoSync();
-document.addEventListener("visibilitychange",function(){if(!document.hidden)autoSync()});
-setInterval(function(){if(!document.hidden&&openId===null)autoSync()},60000);
 </script>
 </body>
 </html>
