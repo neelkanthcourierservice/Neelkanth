@@ -70,12 +70,13 @@ textarea.f{resize:vertical}
 
 <main class="wrap">
 <section class="card" id="setc">
-<h2 class="ttl">Live update for customers</h2>
-<p class="help">To show every status change on the customer website automatically, add a GitHub token once. Never share the token.</p>
+<h2 class="ttl">GitHub connection</h2>
+<p class="help">Add a GitHub token once on each device. It updates the customer tracking page and keeps your bookings, bills and Excel data the same on every device. The token needs access to two repositories: Neelkanth and neelkanth-data (private). Never share the token.</p>
 <input class="f" id="tok" type="password" placeholder="GitHub token (github_pat_...)" autocomplete="off">
 <button type="button" class="btn n" id="toksave">Save and check token</button>
 <button type="button" class="btn g" id="pubnow">Send update to customers now</button>
 <p class="msg" id="pst"></p>
+<p class="msg" id="dst"></p>
 </section>
 
 <section class="card">
@@ -153,6 +154,8 @@ var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"
 var RATES={"Gujarat":80,"Mumbai":110,"All India":140};
 var rows=[],openId=null,drafts={},sure={};
 try{rows=JSON.parse(localStorage.getItem("nk_rows")||"[]")}catch(e){rows=[]}
+var DATA_REPO="neelkanth-data",delRows={},delBills={};
+try{var dd0=JSON.parse(localStorage.getItem("nk_del")||"{}");delRows=dd0.delRows||{};delBills=dd0.delBills||{}}catch(e){}
 var pad=function(n,w){return String(n).padStart(w,"0")};
 function dayCode(d){d=d||new Date();return pad(d.getDate(),2)+pad(d.getMonth()+1,2)+String(d.getFullYear()).slice(2)}
 function stLabel(k){for(var i=0;i<STAT.length;i++)if(STAT[i][0]===k)return STAT[i][1];return k}
@@ -162,8 +165,8 @@ function num(s){return parseFloat((s||"").replace(/[^0-9.]/g,""))||0}
 function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e}
 function setPst(t){$("pst").textContent=t}
 $("eg").textContent=dayCode();
-function persist(){try{localStorage.setItem("nk_rows",JSON.stringify(rows))}catch(e){setPst("The browser could not save the data. Please download a backup.")}}
-function touch(){persist();draw();schedulePublish()}
+function persist(){try{localStorage.setItem("nk_del",JSON.stringify({delRows:delRows,delBills:delBills}));localStorage.setItem("nk_rows",JSON.stringify(rows))}catch(e){setPst("The browser could not save the data. Please download a backup.")}}
+function touch(){persist();draw();schedulePublish();scheduleSync(2500)}
 function saveFile(name,bytes,type){
   var b=new Blob([bytes],{type:type}),a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();
@@ -222,7 +225,7 @@ $("toksave").onclick=async function(){
     if(j.permissions&&j.permissions.push===false){setPst("The token does not have permission to write files (Contents: Read and write).");return}
     try{localStorage.setItem("nk_tok",t)}catch(e){}
     $("tok").value="";$("tok").placeholder="Token saved (paste here to replace it)";
-    setPst("Token is valid. Updating customers now...");publish();
+    setPst("Token is valid. Updating customers now...");publish();syncNow();
   }catch(e){setPst("Please check your internet and try again.")}
 };
 $("pubnow").onclick=function(){clearTimeout(pubTimer);publish()};
@@ -257,25 +260,31 @@ function draw(){
     b.appendChild(el("div","dt","Delivery: "+(r.delivery||"")));
     b.appendChild(el("div","dt",(r.dest||"")+" · "+(r.weight||"")+" · "+(r.charge||"")));
     if(r.loc||r.eta)b.appendChild(el("div","dt","Now: "+(r.loc||"-")+(r.eta?" · Expected delivery: "+fmtDate(r.eta):"")));
-    if(r.billNo){
+    var billed=!!r.billNo,done=r.status==="delivered";
+    if(billed){
       var bo=billOf(r.billNo),bb=el("div","dt","✓ Bill created: "+r.billNo+(bo?" · Rs. "+bo.total:""));
       bb.style.fontWeight="700";bb.style.color="var(--green)";b.appendChild(bb);
-      var row2=el("div","row");
-      var pd=el("button","","Download bill PDF again");pd.type="button";pd.onclick=function(){redoPdf(r.billNo)};row2.appendChild(pd);
-      var rm=el("button","del",sure["b"+r.id]?"Really remove bill?":"Remove bill");rm.type="button";
-      rm.onclick=function(){if(!sure["b"+r.id]){sure["b"+r.id]=true;draw();return}delete sure["b"+r.id];removeBill(r.billNo)};
-      row2.appendChild(rm);b.appendChild(row2);L.appendChild(b);return;
     }
     var row=el("div","row");
     var w=el("a","wa","WhatsApp customer");w.href=waLink(r);w.target="_blank";w.rel="noopener";row.appendChild(w);
-    var u=el("button","",openId===r.id?"Close":"Update status");u.type="button";u.onclick=function(){openId=openId===r.id?null:r.id;draw()};row.appendChild(u);
-    var bl=el("button","","Create bill");bl.type="button";bl.onclick=function(){fillBill(r)};row.appendChild(bl);
-    var d=el("button","del",sure[r.id]?"Really delete?":"Delete");d.type="button";
-    d.onclick=function(){
-      if(!sure[r.id]){sure[r.id]=true;draw();return}
-      rows=rows.filter(function(x){return x.id!==r.id});delete sure[r.id];touch();
-    };
-    row.appendChild(d);b.appendChild(row);
+    if(!done){
+      var u=el("button","",openId===r.id?"Close":"Update status");u.type="button";u.onclick=function(){openId=openId===r.id?null:r.id;draw()};row.appendChild(u);
+    }
+    if(billed){
+      var pd=el("button","","Download bill PDF again");pd.type="button";pd.onclick=function(){redoPdf(r.billNo)};row.appendChild(pd);
+      var rm=el("button","del",sure["b"+r.id]?"Really remove bill?":"Remove bill");rm.type="button";
+      rm.onclick=function(){if(!sure["b"+r.id]){sure["b"+r.id]=true;draw();return}delete sure["b"+r.id];removeBill(r.billNo)};
+      row.appendChild(rm);
+    }else{
+      var bl=el("button","","Create bill");bl.type="button";bl.onclick=function(){fillBill(r)};row.appendChild(bl);
+      var d=el("button","del",sure[r.id]?"Really delete?":"Delete");d.type="button";
+      d.onclick=function(){
+        if(!sure[r.id]){sure[r.id]=true;draw();return}
+        rows=rows.filter(function(x){return x.id!==r.id});delRows[r.id]=new Date().toISOString();delete sure[r.id];touch();
+      };
+      row.appendChild(d);
+    }
+    b.appendChild(row);
     if(openId===r.id){
       var dr=drafts[r.id]||(drafts[r.id]={status:r.status||"booked",loc:r.loc||"",eta:r.eta||""});
       var up=el("div","up"),sts=el("div","sts");
@@ -312,9 +321,11 @@ function parse(text){
   });
   flush();return out;
 }
-$("addb").onclick=function(){
+$("addb").onclick=async function(){
   var m=$("msg"),reqs=parse($("paste").value);
   if(!reqs.length){m.textContent="No booking request found. Paste the full customer message.";return}
+  m.textContent="Checking for the latest data...";
+  await ensureFresh();
   var day=dayCode(),added=0,skipped=0,changed=0,own=0;
   var seqOf=function(id){var p=(id||"").split("-");return p[1]===day?(parseInt(p[2],10)||0):0};
   var n=0;try{n=parseInt(localStorage.getItem("nk_seq_"+day)||"0",10)||0}catch(e){}
@@ -444,7 +455,7 @@ var biz={name:"Neelkanth Courier Service",gstin:"",addr:"",state:"Gujarat",sac:"
 try{var b0=JSON.parse(localStorage.getItem("nk_biz")||"null");if(b0)biz=Object.assign(biz,b0)}catch(e){}
 var bills=[];try{bills=JSON.parse(localStorage.getItem("nk_bills")||"[]")}catch(e){bills=[]}
 var billBookId=null,billMobile="";
-function saveBills(){try{localStorage.setItem("nk_bills",JSON.stringify(bills))}catch(e){$("bm").textContent="The browser could not save the bill."}}
+function saveBills(){try{localStorage.setItem("nk_del",JSON.stringify({delRows:delRows,delBills:delBills}));localStorage.setItem("nk_bills",JSON.stringify(bills))}catch(e){$("bm").textContent="The browser could not save the bill."}}
 function billOf(no){for(var i=0;i<bills.length;i++)if(bills[i].no===no)return bills[i];return null}
 function r2(x){return Math.round(x*100)/100}
 function isoToday(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1,2)+"-"+pad(d.getDate(),2)}
@@ -452,7 +463,9 @@ function fillBiz(){$("zname").value=biz.name||"";$("zgstin").value=biz.gstin||""
 fillBiz();
 $("zsave").onclick=function(){
   biz={name:$("zname").value.trim()||"Neelkanth Courier Service",gstin:$("zgstin").value.trim().toUpperCase(),addr:$("zaddr").value.trim(),state:$("zstate").value.trim(),sac:$("zsac").value.trim(),rate:num($("zrate").value)};
+  biz.ts=Date.now();
   try{localStorage.setItem("nk_biz",JSON.stringify(biz))}catch(e){}
+  scheduleSync(1000);
   $("zm").textContent="Details saved.";
 };
 function calc(){
@@ -514,7 +527,7 @@ $("bpdf").onclick=async function(){
     var bytes=await pdfOf(rec);
     try{localStorage.setItem("nk_pack",String(c.pack||""))}catch(e){}
     bills.push(rec);saveBills();
-    if(billBookId){rows.forEach(function(r){if(r.id===billBookId)r.billNo=no})}
+    if(billBookId){rows.forEach(function(r){if(r.id===billBookId){r.billNo=no;r.updated=new Date().toISOString()}})}
     billBookId=null;billMobile="";
     touch();
     saveFile(pdfName(no),bytes,"application/pdf");
@@ -528,8 +541,9 @@ async function redoPdf(no){
   catch(e){$("bxm").textContent="The bill PDF could not be created. Check your internet."}
 }
 function removeBill(no){
-  bills=bills.filter(function(b){return b.no!==no});saveBills();
-  rows.forEach(function(r){if(r.billNo===no)delete r.billNo});
+  var iso=new Date().toISOString();
+  bills=bills.filter(function(b){return b.no!==no});delBills[no]=iso;saveBills();
+  rows.forEach(function(r){if(r.billNo===no){delete r.billNo;r.updated=iso}});
   touch();
 }
 function drawBills(){
@@ -611,7 +625,102 @@ $("rs").onchange=function(){
   };
   rd.readAsText(f);this.value="";
 };
+
+/* ---- data sync (private repo neelkanth-data) ---- */
+function tsOf(r){return r.updated||r.created||""}
+function maxTs(m1,m2){var o=Object.assign({},m1||{});for(var k in (m2||{}))if(!o[k]||m2[k]>o[k])o[k]=m2[k];return o}
+function mergeData(a,b){
+  a=a||{};b=b||{};
+  var dR=maxTs(a.delRows,b.delRows),dB=maxTs(a.delBills,b.delBills),map={};
+  (a.rows||[]).concat(b.rows||[]).forEach(function(r){if(!r||!r.id)return;var c=map[r.id];if(!c||tsOf(r)>=tsOf(c))map[r.id]=r});
+  var rowsM=Object.keys(map).map(function(k){return map[k]}).filter(function(r){return !(dR[r.id]&&dR[r.id]>=tsOf(r))});
+  var bm={};
+  (a.bills||[]).concat(b.bills||[]).forEach(function(x){if(!x||!x.no)return;var c=bm[x.no];if(!c||(x.created||"")>=(c.created||""))bm[x.no]=x});
+  var billsM=Object.keys(bm).map(function(k){return bm[k]}).filter(function(x){return !(dB[x.no]&&dB[x.no]>=(x.created||""))});
+  var biz2=((a.biz&&a.biz.ts)||0)>=((b.biz&&b.biz.ts)||0)?(a.biz||b.biz):b.biz;
+  return {rows:rowsM,bills:billsM,biz:biz2,delRows:dR,delBills:dB};
+}
+function stateObj(){return {rows:rows,bills:bills,biz:biz,delRows:delRows,delBills:delBills}}
+function sig(o){
+  var r=(o.rows||[]).slice().sort(function(x,y){return x.id<y.id?-1:1}),b=(o.bills||[]).slice().sort(function(x,y){return x.no<y.no?-1:1});
+  return JSON.stringify({r:r,b:b,z:o.biz||null,dr:o.delRows||{},db:o.delBills||{}});
+}
+function applyState(m){
+  rows=m.rows;bills=m.bills;delRows=m.delRows;delBills=m.delBills;
+  if(m.biz){biz=Object.assign(biz,m.biz)}
+}
+function setDst(t){$("dst").textContent=t}
+function dataErr(r){
+  if(r.status===401)return "The token is wrong or has expired.";
+  if(r.status===403||r.status===404)return "Cannot open the neelkanth-data repository. Check the repository name and that the token has access to it (Contents: Read and write).";
+  return "GitHub returned an error ("+r.status+").";
+}
+function dataHeaders(){return {"Authorization":"Bearer "+tok(),"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}}
+var DATA_URL="https://api.github.com/repos/"+GH_OWNER+"/"+DATA_REPO+"/contents/data.json";
+async function fetchRemote(){
+  var r=await fetch(DATA_URL+"?ref="+GH_BRANCH+"&t="+Date.now(),{headers:dataHeaders(),cache:"no-store"});
+  if(r.status===404){
+    var chk=await fetch("https://api.github.com/repos/"+GH_OWNER+"/"+DATA_REPO,{headers:dataHeaders()});
+    if(!chk.ok)throw new Error(dataErr(chk));
+    return {sha:"",data:null};
+  }
+  if(!r.ok)throw new Error(dataErr(r));
+  var j=await r.json(),txt;
+  if(j.content){txt=decodeURIComponent(escape(atob(j.content.replace(/\n/g,""))))}
+  else{
+    var br=await fetch("https://api.github.com/repos/"+GH_OWNER+"/"+DATA_REPO+"/git/blobs/"+j.sha,{headers:dataHeaders()});
+    if(!br.ok)throw new Error(dataErr(br));
+    txt=decodeURIComponent(escape(atob((await br.json()).content.replace(/\n/g,""))));
+  }
+  return {sha:j.sha,data:JSON.parse(txt)};
+}
+async function putRemote(sha,obj){
+  var body={message:"Data update",content:btoa(unescape(encodeURIComponent(JSON.stringify(obj)))),branch:GH_BRANCH};
+  if(sha)body.sha=sha;
+  var r=await fetch(DATA_URL,{method:"PUT",headers:dataHeaders(),body:JSON.stringify(body)});
+  if(r.ok)return {ok:true};
+  if(r.status===409||r.status===422)return {ok:false,conflict:true};
+  throw new Error(dataErr(r));
+}
+var syncBusy=false,syncAgain=false,syncTimer=null;
+async function ensureFresh(){
+  if(!tok())return;
+  var n=0;while(syncBusy&&n<40){await new Promise(function(r){setTimeout(r,100)});n++}
+  await syncNow();
+}
+function scheduleSync(ms){
+  if(!tok())return;
+  clearTimeout(syncTimer);syncTimer=setTimeout(syncNow,ms||0);
+}
+async function syncNow(){
+  if(!tok())return;
+  if(syncBusy){syncAgain=true;return}
+  syncBusy=true;setDst("Syncing data...");
+  try{
+    for(var attempt=0;attempt<3;attempt++){
+      var rem=await fetchRemote();
+      var before=sig(stateObj());
+      var merged=mergeData(stateObj(),rem.data);
+      var remSig=rem.data?sig(mergeData(rem.data,null)):"";
+      var needPush=sig(merged)!==remSig;
+      applyState(merged);
+      if(needPush){
+        var p=await putRemote(rem.sha,{rows:merged.rows,bills:merged.bills,biz:merged.biz,delRows:merged.delRows,delBills:merged.delBills,saved:new Date().toISOString()});
+        if(!p.ok){continue}
+      }
+      if(sig(stateObj())!==before){persist();saveBills();draw();fillBiz();schedulePublish()}
+      setDst("✓ Data synced ("+nowText()+"). It is the same on every device.");
+      break;
+    }
+  }catch(e){setDst("Data sync failed. "+(e&&e.message?e.message:"Please check your internet."))}
+  syncBusy=false;
+  if(syncAgain){syncAgain=false;scheduleSync(1500)}
+}
+setInterval(function(){if(tok()&&!document.hidden)syncNow()},30000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&tok())syncNow()});
+
 draw();
+if(tok())syncNow();
 </script>
 </body>
 </html>
