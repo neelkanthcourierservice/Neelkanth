@@ -355,6 +355,7 @@ async function track(n){
     try{var r2=await fetch("tracking.json?t="+Date.now(),{cache:"no-store"});if(!r2.ok)throw 0;data=await r2.json()}
     catch(e){msg("Tracking is not available right now. Please try again in a while.");return}
     it=data&&data.items&&data.items[n];
+    if(!it&&data&&data.items){var sn=n.replace(/-/g,"");Object.keys(data.items).forEach(function(k){if(!it&&k.replace(/-/g,"")===sn)it=data.items[k]})}
   }
   if(!it){msg("This number was not found yet. Please check the number. If you just booked, it can take a little time to appear, so please check again shortly.");return}
   res.textContent="";
